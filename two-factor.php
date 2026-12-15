@@ -52,9 +52,15 @@ require_once TWO_FACTOR_DIR . 'class-two-factor-compat.php';
 // Load settings UI class so the settings page can be rendered.
 require_once TWO_FACTOR_DIR . 'settings/class-two-factor-settings.php';
 
+// Load onboarding class for enrollment flow.
+require_once TWO_FACTOR_DIR . 'class-two-factor-onboarding.php';
+
 $two_factor_compat = new Two_Factor_Compat();
 
 Two_Factor_Core::add_hooks( $two_factor_compat );
+
+// Add enrollment onboarding hooks.
+add_action( 'plugins_loaded', array( 'Two_Factor_Onboarding', 'add_hooks' ) );
 
 if ( defined( 'WP_CLI' ) && WP_CLI ) {
 	require_once TWO_FACTOR_DIR . 'CLI/class-two-factor-cli-command.php';

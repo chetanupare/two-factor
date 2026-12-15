@@ -53,6 +53,14 @@ class Two_Factor_Settings {
 				: array();
 			update_option( 'two_factor_enforced_roles', array_values( array_unique( $enforced_roles_posted ) ) );
 
+			$method_posted = isset( $_POST['two_factor_enforcement_method'] )
+				? sanitize_key( wp_unslash( $_POST['two_factor_enforcement_method'] ) )
+				: Two_Factor_Onboarding::METHOD_EMAIL;
+			$method_posted = Two_Factor_Onboarding::METHOD_ENROLLMENT === $method_posted
+				? Two_Factor_Onboarding::METHOD_ENROLLMENT
+				: Two_Factor_Onboarding::METHOD_EMAIL;
+			update_option( Two_Factor_Onboarding::ENFORCEMENT_METHOD_OPTION_KEY, $method_posted );
+
 			echo '<div class="updated"><p>' . esc_html__( 'Settings saved.', 'two-factor' ) . '</p></div>';
 		}
 
@@ -121,7 +129,7 @@ class Two_Factor_Settings {
 		}
 
 		echo '<h2>' . esc_html__( 'Two-Factor Enforcement', 'two-factor' ) . '</h2>';
-		echo '<p class="description">' . esc_html__( 'Require Two-Factor authentication for specific user roles. Users in enforced roles who have not yet set up 2FA will be challenged via the Email provider on login. This requires the Email provider to be enabled above. New users in enforced roles will also have the Email provider enabled on registration.', 'two-factor' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Require Two-Factor authentication for specific user roles. Users in enforced roles who have not yet set up 2FA will be challenged according to the enforcement method setting below. This requires the Email provider to be enabled above. New users in enforced roles will also have the Email provider enabled on registration.', 'two-factor' ) . '</p>';
 
 		echo '<fieldset class="two-factor-enforcement"><legend class="screen-reader-text">' . esc_html__( 'Enforced Roles', 'two-factor' ) . '</legend>';
 		echo '<table class="form-table"><tbody>';
@@ -142,6 +150,58 @@ class Two_Factor_Settings {
 
 		echo '</tbody></table>';
 		echo '</fieldset>';
+
+		// --- Enforcement Method section ---
+		$saved_method = (string) get_option( Two_Factor_Onboarding::ENFORCEMENT_METHOD_OPTION_KEY, Two_Factor_Onboarding::METHOD_EMAIL );
+
+		echo '<h3>' . esc_html__( 'Enforcement Method', 'two-factor' ) . '</h3>';
+		echo '<p class="description">' . esc_html__( 'Choose how users in enforced roles who have not yet set up 2FA are handled.', 'two-factor' ) . '</p>';
+		echo '<table class="form-table"><tbody>';
+		echo '<tr>';
+		echo '<th scope="row">' . esc_html__( 'Method', 'two-factor' ) . '</th>';
+		echo '<td>';
+		echo '<fieldset>';
+		echo '<legend class="screen-reader-text">' . esc_html__( 'Enforcement Method', 'two-factor' ) . '</legend>';
+
+		// Method: Email (challenge on login).
+		echo '<label for="method_email">';
+		echo '<input type="radio" name="two_factor_enforcement_method" id="method_email" value="email" ' . checked( 'email' === $saved_method, true, false ) . ' />';
+		echo ' <span>' . esc_html__( 'Challenge with Email code on login', 'two-factor' ) . '</span>';
+		echo '</label>';
+		echo '<br/>';
+
+		// Method: Enrollment (setup screen required).
+		echo '<label for="method_enrollment">';
+		echo '<input type="radio" name="two_factor_enforcement_method" id="method_enrollment" value="enrollment" ' . checked( 'enrollment' === $saved_method, true, false ) . ' />';
+		echo ' <span>' . esc_html__( 'Require users to set up 2FA on a dedicated setup screen', 'two-factor' ) . '</span>';
+		echo '</label>';
+
+		echo '</fieldset>';
+		echo '</td>';
+		echo '</tr>';
+		echo '</tbody></table>';
+
+		// Show a warning when enforcement is active but the Email provider is disabled,
+		// because enforcement relies on Email being available for users not yet enrolled.
+		$enforced_roles = (array) get_option( 'two_factor_enforced_roles', array() );
+		if ( ! empty( $enforced_roles ) && ! Two_Factor_Onboarding::is_enrollment_required() ) {
+			$site_enabled = function_exists( 'two_factor_get_enabled_providers_option' )
+				? two_factor_get_enabled_providers_option()
+				: null;
+			if ( null !== $site_enabled && ! in_array( 'Two_Factor_Email', $site_enabled, true ) ) {
+				echo '<div class="notice notice-warning"><p>' . esc_html__( 'Two-Factor enforcement is active, but the Email provider is disabled. Users in enforced roles who have not yet set up 2FA will not be challenged on login. Enable the Email provider to ensure enforcement works.', 'two-factor' ) . '</p></div>';
+			}
+		}
+
+		// Show a warning when enrollment mode is active but Email provider is disabled.
+		if ( Two_Factor_Onboarding::is_enrollment_required() ) {
+			$site_enabled = function_exists( 'two_factor_get_enabled_providers_option' )
+				? two_factor_get_enabled_providers_option()
+				: null;
+			if ( null !== $site_enabled && ! in_array( 'Two_Factor_Email', $site_enabled, true ) ) {
+				echo '<div class="notice notice-warning"><p>' . esc_html__( 'Two-Factor enrollment mode is active, but the Email provider is disabled. Enforced users will not be able to complete their 2FA setup. Enable the Email provider to ensure proper enforcement.', 'two-factor' ) . '</p></div>';
+			}
+		}
 
 		submit_button( __( 'Save Settings', 'two-factor' ), 'primary', 'two_factor_settings_submit' );
 		echo '</form>';
