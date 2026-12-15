@@ -67,6 +67,7 @@ class Two_Factor_Onboarding {
 		add_action( 'admin_menu', array( __CLASS__, 'add_setup_page' ) );
 		add_action( 'admin_init', array( __CLASS__, 'redirect_to_setup_page' ), 1 );
 		add_action( 'admin_notices', array( __CLASS__, 'render_pending_notice' ) );
+		add_action( 'admin_notices', array( __CLASS__, 'render_completion_notice' ) );
 		add_filter( 'login_redirect', array( __CLASS__, 'filter_login_redirect' ), 10, 3 );
 		add_filter( 'rest_authentication_errors', array( __CLASS__, 'filter_rest_authentication_errors' ), 20 );
 	}
@@ -177,6 +178,53 @@ class Two_Factor_Onboarding {
 	}
 
 	/**
+	 * Show a success notice on the dashboard after enrollment is completed.
+	 *
+	 * The setup screen is unregistered once the user is no longer pending, so the
+	 * completion notice is rendered on the dashboard instead, keyed off the
+	 * ?two-factor-setup=complete query argument set by the submit handler.
+	 *
+	 * @since 0.18.0
+	 *
+	 * @return void
+	 */
+	public static function render_completion_notice() {
+		if ( ! isset( $_GET['two-factor-setup'] ) || 'complete' !== sanitize_key( wp_unslash( $_GET['two-factor-setup'] ) ) ) {
+			return;
+		}
+
+		if ( ! is_user_logged_in() || self::is_user_pending() ) {
+			return;
+		}
+
+		$providers = Two_Factor_Core::get_available_providers_for_user( get_current_user_id() );
+		?>
+		<div class="notice notice-success is-dismissible two-factor-onboarding-complete">
+			<p>
+				<?php esc_html_e( 'Two-Factor authentication has been set up successfully! Your account is now protected.', 'two-factor' ); ?>
+			</p>
+			<?php if ( ! empty( $providers ) ) : ?>
+				<p>
+					<?php
+					$labels = array_map(
+						static function ( $provider ) {
+							return $provider->get_label();
+						},
+						$providers
+					);
+					printf(
+						/* translators: %s: comma-separated list of enabled provider labels. */
+						esc_html__( 'Active method(s): %s. You can add or change methods any time from your profile.', 'two-factor' ),
+						esc_html( implode( ', ', $labels ) )
+					);
+					?>
+				</p>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
 	 * Register the setup screen.
 	 *
 	 * The screen is listed under Dashboard while the enrollment is pending, so that users
@@ -265,7 +313,7 @@ class Two_Factor_Onboarding {
 			return;
 		}
 
-		check_admin_referer( 'two_factor_setup', 'two_factor_setup_nonce' );
+		check_admin_referer( 'user_two_factor_options', '_nonce_user_two_factor_options' );
 
 		$user_id = get_current_user_id();
 
@@ -275,9 +323,13 @@ class Two_Factor_Onboarding {
 
 		Two_Factor_Core::user_two_factor_options_update( $user_id );
 
-		$redirect = self::is_user_pending( $user_id ) ? self::get_setup_page_url() : admin_url();
+		$pending = self::is_user_pending( $user_id );
 
-		wp_safe_redirect( add_query_arg( 'two-factor-setup', self::is_user_pending( $user_id ) ? 'incomplete' : 'complete', $redirect ) );
+		// Pending users return to the setup form (with a warning notice);
+		// completed users go to the dashboard, which shows the success notice.
+		$redirect = $pending ? self::get_setup_page_url() : admin_url();
+
+		wp_safe_redirect( add_query_arg( 'two-factor-setup', $pending ? 'incomplete' : 'complete', $redirect ) );
 		exit;
 	}
 
