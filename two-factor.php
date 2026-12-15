@@ -301,6 +301,13 @@ function two_factor_force_on_user_register( $user_id ) {
 		return;
 	}
 
+	// In enrollment mode, users complete setup themselves on first login via
+	// the onboarding screen. Storing Email meta here would mark them as
+	// self-enrolled and silently bypass that flow.
+	if ( class_exists( 'Two_Factor_Onboarding' ) && Two_Factor_Onboarding::is_enrollment_required() ) {
+		return;
+	}
+
 	$user = get_userdata( $user_id );
 
 	// Do not overwrite a configuration that already exists.
