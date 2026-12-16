@@ -1144,13 +1144,15 @@ class Two_Factor_Onboarding {
 									</div>
 									<p class="tf-method-desc"><?php echo esc_html( self::get_provider_description( $instance ) ); ?></p>
 								</div>
-								<label class="tf-toggle" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: provider label. */ __( 'Enable %s', 'two-factor' ), $instance->get_label() ) ); ?>">
-									<input type="checkbox"
-										name="<?php echo esc_attr( Two_Factor_Core::ENABLED_PROVIDERS_USER_META_KEY ); ?>[]"
-										value="<?php echo esc_attr( $provider_key ); ?>"
-										<?php checked( $prechecked ); ?>>
-									<span class="toggle-slider" aria-hidden="true"></span>
-								</label>
+<input type="checkbox" 
+									name="<?php echo esc_attr( Two_Factor_Core::ENABLED_PROVIDERS_USER_META_KEY ); ?>[]" 
+									value="<?php echo esc_attr( $provider_key ); ?>" 
+									id="provider_<?php echo esc_attr( $provider_key ); ?>"
+									class="tf-method-radio"
+									<?php checked( $prechecked ); ?>>
+								<label for="provider_<?php echo esc_attr( $provider_key ); ?>" class="tf-method-radio-label">
+                                    <span class="label-text"><?php echo esc_html( $instance->get_label() ); ?></span>
+                                </label>
 							</div>
 						<?php endforeach; ?>
 					</div>
