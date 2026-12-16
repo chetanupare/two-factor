@@ -396,45 +396,42 @@ class Two_Factor_Onboarding {
 				line-height: 1.4;
 			}
 
-			/* Toggle checkbox styling */
-			.tf-toggle {
-				flex-shrink: 0;
-				margin-left: 1rem;
-			}
-			.tf-toggle input[type="checkbox"] {
+			/* Circular radio button selector */
+			.tf-method-radio {
 				position: absolute;
 				opacity: 0;
 				width: 0;
 				height: 0;
 			}
-			.tf-toggle .toggle-slider {
-				position: relative;
-				width: 44px;
-				height: 26px;
-				background: #d1d5da;
-				border-radius: 13px;
-				cursor: pointer;
-				transition: background 0.2s ease;
-			}
-			.tf-toggle .toggle-slider::after {
-				content: '';
-				position: absolute;
-				top: 3px;
-				left: 3px;
+			.tf-method-radio-label {
+				display: inline-block;
 				width: 20px;
 				height: 20px;
-				background: #fff;
+				border: 2px solid #dcdcde;
 				border-radius: 50%;
-				box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
-				transition: transform 0.2s ease;
+				background-color: #fff;
+				flex-shrink: 0;
+				margin-left: 1rem;
+				vertical-align: middle;
+				cursor: pointer;
+				transition: all 0.2s ease;
+				position: relative;
 			}
-			.tf-toggle input[type="checkbox"]:checked + .toggle-slider {
-				background: #0073aa;
+			.tf-method-radio-label::after {
+				content: '';
+				position: absolute;
+				width: 10px;
+				height: 10px;
+				background-color: #fff;
+				border-radius: 50%;
+				top: 50%;
+				left: 50%;
+				transform: translate(-50%, -50%);
 			}
-			.tf-toggle input[type="checkbox"]:checked + .toggle-slider::after {
-				transform: translateX(18px);
+			.tf-method-radio:checked + .tf-method-radio-label {
+				background-color: #0073aa;
 			}
-			.tf-toggle input[type="checkbox"]:focus-visible + .toggle-slider {
+			.tf-method-radio:focus-visible + .tf-method-radio-label {
 				outline: 2px solid #0073aa;
 				outline-offset: 2px;
 			}
@@ -1137,15 +1134,13 @@ class Two_Factor_Onboarding {
 									</div>
 									<p class="tf-method-desc"><?php echo esc_html( self::get_provider_description( $instance ) ); ?></p>
 								</div>
-<input type="checkbox" 
-									name="<?php echo esc_attr( Two_Factor_Core::ENABLED_PROVIDERS_USER_META_KEY ); ?>[]" 
-									value="<?php echo esc_attr( $provider_key ); ?>" 
+								<input type="checkbox"
 									id="provider_<?php echo esc_attr( $provider_key ); ?>"
+									name="<?php echo esc_attr( Two_Factor_Core::ENABLED_PROVIDERS_USER_META_KEY ); ?>[]"
+									value="<?php echo esc_attr( $provider_key ); ?>"
 									class="tf-method-radio"
 									<?php checked( $prechecked ); ?>>
-								<label for="provider_<?php echo esc_attr( $provider_key ); ?>" class="tf-method-radio-label">
-                                    <span class="label-text"><?php echo esc_html( $instance->get_label() ); ?></span>
-                                </label>
+								<label for="provider_<?php echo esc_attr( $provider_key ); ?>" class="tf-method-radio-label"></label>
 							</div>
 						<?php endforeach; ?>
 					</div>
