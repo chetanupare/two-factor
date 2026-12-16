@@ -162,19 +162,8 @@ class Two_Factor_Onboarding {
 			return;
 		}
 
-		$url = self::get_setup_page_url();
-		?>
-		<div class="notice notice-warning two-factor-onboarding-pending">
-			<p>
-				<?php esc_html_e( 'Two-Factor authentication is required for your account. Please complete setup:', 'two-factor' ); ?>
-			</p>
-			<p>
-				<a href="<?php echo esc_url( $url ); ?>" class="button button-primary">
-					<?php esc_html_e( 'Set Up Two-Factor Authentication', 'two-factor' ); ?>
-				</a>
-			</p>
-		</div>
-		<?php
+		wp_safe_redirect( self::get_setup_page_url() );
+		exit;
 	}
 
 	/**
@@ -648,6 +637,83 @@ class Two_Factor_Onboarding {
 				color: #a4282b;
 			}
 
+            /* Method row styling */
+            .tf-method-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 1rem 0;
+                border-bottom: 1px solid #eaeaea;
+            }
+            
+            .tf-method-info {
+                flex: 1;
+            }
+            
+            .tf-method-label {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+            
+            .tf-method-state {
+                padding: 0.25rem 0.5rem;
+                border-radius: 12px;
+                font-size: 0.75rem;
+                font-weight: 600;
+                color: white;
+            }
+            
+            .tf-method-state.not-set {
+                background-color: #eaeaea;
+                color: #646970;
+            }
+            
+            .tf-method-state.enabled {
+                background-color: #28a745;
+            }
+            
+            .tf-method-state.configured {
+                background-color: #0073aa;
+            }
+            
+            /* Toggle switch styling */
+            .tf-toggle {
+                position: relative;
+                display: inline-block;
+                width: 50px;
+                height: 28px;
+            }
+            
+            .tf-toggle input[type="checkbox"] {
+                opacity: 0;
+                position: absolute;
+                cursor: pointer;
+                height: 0;
+                width: 0;
+            }
+            
+            .toggle-slider {
+                position: absolute;
+                cursor: pointer;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: #ccc;
+                transition: .4s;
+                border-radius: 28px;
+                padding: 4px;
+            }
+            
+            .tf-toggle input[type="checkbox"]:checked + .toggle-slider {
+                background-color: #0073aa;
+            }
+            
+            .tf-toggle input[type="checkbox"]:focus + .toggle-slider {
+                box-shadow: 0 0 1px rgba(0, 115, 170, 0.6);
+            }
+
 			/* Back link */
 			.tf-back-link {
 				display: block;
@@ -743,13 +809,30 @@ class Two_Factor_Onboarding {
 		// transient is only set when the codes are displayed), require an
 		// explicit acknowledgment before continuing. This runs before the
 		// TOTP redirect so the gate covers the TOTP path as well.
-		if ( in_array( 'Two_Factor_Backup_Codes', $posted_providers, true ) ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$codes_shown = (bool) get_transient( 'two-factor-onboarding-backup-codes-' . $user_id );
+		$backup_codes_selected = in_array( 'Two_Factor_Backup_Codes', $posted_providers, true );
+		$backup_codes_transient_key = 'two-factor-onboarding-backup-codes-' . $user_id;
+		$codes_shown = (bool) get_transient( $backup_codes_transient_key );
+
+		if ( $backup_codes_selected ) {
+			// If codes were already shown on a previous attempt and not acknowledged, show the error.
 			if ( $codes_shown && empty( $_POST['backup_codes_acknowledged'] ) ) {
 				$redirect = add_query_arg( 'backup_codes_ack', '1', self::get_setup_page_url() );
 				wp_safe_redirect( $redirect );
 				exit;
+			}
+
+			// Generate backup codes now that the user has selected them.
+			if ( 0 === Two_Factor_Backup_Codes::codes_remaining_for_user( $user ) ) {
+				$backup_provider = Two_Factor_Backup_Codes::get_instance();
+				$new_codes = $backup_provider->generate_codes(
+					$user,
+					array(
+						'number' => Two_Factor_Backup_Codes::NUMBER_OF_CODES,
+						'method' => 'replace',
+					)
+				);
+				// Cache the plaintext codes in a transient for the session.
+				set_transient( $backup_codes_transient_key, $new_codes, 300 );
 			}
 		}
 
@@ -772,19 +855,15 @@ class Two_Factor_Onboarding {
 			exit;
 		}
 
-		// Ensure backup codes are generated before the options update, so the
-		// Backup Codes provider passes its is_available_for_user() check.
-		if ( in_array( 'Two_Factor_Backup_Codes', $posted_providers, true ) ) {
-			if ( 0 === Two_Factor_Backup_Codes::codes_remaining_for_user( $user ) ) {
-				$backup_provider = Two_Factor_Backup_Codes::get_instance();
-				$backup_provider->generate_codes(
-					$user,
-					array(
-						'number' => Two_Factor_Backup_Codes::NUMBER_OF_CODES,
-						'method' => 'replace',
-					)
-				);
-			}
+		// If Backup Codes was selected, redirect to show codes for acknowledgment.
+		// But if we're already on the backup codes screen (via GET param), just save and complete.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reading the requested screen state.
+		$backup_codes_screen = isset( $_GET['backup_codes_ack'] ) || isset( $_GET['backup_codes_setup'] );
+		if ( in_array( 'Two_Factor_Backup_Codes', $posted_providers, true ) && ! $backup_codes_screen ) {
+			// Codes already generated above; redirect to show them.
+			$redirect = add_query_arg( 'backup_codes_setup', '1', self::get_setup_page_url() );
+			wp_safe_redirect( $redirect );
+			exit;
 		}
 
 		// Persist the provider selection.
@@ -841,12 +920,32 @@ class Two_Factor_Onboarding {
 		// The TOTP form only carries the auth code and key, not the full provider list.
 		// We rely on the transient to remember which providers were selected.
 		$selected_providers = get_transient( 'two-factor-totp-setup-selected-' . $user_id );
+		$backup_codes_selected_during_totp = false;
 		if ( ! empty( $selected_providers ) && is_array( $selected_providers ) ) {
 			foreach ( $selected_providers as $provider_key ) {
 				if ( 'Two_Factor_Totp' !== $provider_key ) {
 					Two_Factor_Core::enable_provider_for_user( $user_id, $provider_key );
 				}
+				if ( 'Two_Factor_Backup_Codes' === $provider_key ) {
+					$backup_codes_selected_during_totp = true;
+				}
 			}
+		}
+
+		// If Backup Codes was selected, generate codes and show them.
+		if ( $backup_codes_selected_during_totp ) {
+			$backup_provider = Two_Factor_Backup_Codes::get_instance();
+			$new_codes = $backup_provider->generate_codes(
+				$user,
+				array(
+					'number' => Two_Factor_Backup_Codes::NUMBER_OF_CODES,
+					'method' => 'replace',
+				)
+			);
+			set_transient( 'two-factor-onboarding-backup-codes-' . $user_id, $new_codes, 300 );
+			$redirect = add_query_arg( 'backup_codes_setup', '1', self::get_setup_page_url() );
+			wp_safe_redirect( $redirect );
+			exit;
 		}
 
 		// Clear transients.
@@ -905,34 +1004,17 @@ class Two_Factor_Onboarding {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$backup_ack_error = isset( $_GET['backup_codes_ack'] );
 
-		// Backup codes: generate on first visit, cache plaintext in a transient for the session.
+		// Backup codes: will be generated only when explicitly selected by the user.
 		$backup_codes           = array();
-		$show_backup_codes      = false;
+		$show_backup_codes_screen = false;
 		$backup_codes_transient = 'two-factor-onboarding-backup-codes-' . $user->ID;
-		$existing_codes         = get_user_meta( $user->ID, Two_Factor_Backup_Codes::BACKUP_CODES_META_KEY, true );
 
-		if ( ! $totp_needs_setup ) {
-			if ( empty( $existing_codes ) || ! is_array( $existing_codes ) ) {
-				// No codes yet: generate and cache the plaintext for this session.
-				$backup_provider = Two_Factor_Backup_Codes::get_instance();
-				$backup_codes    = $backup_provider->generate_codes(
-					$user,
-					array(
-						'number' => Two_Factor_Backup_Codes::NUMBER_OF_CODES,
-						'method' => 'replace',
-					)
-				);
-				set_transient( $backup_codes_transient, $backup_codes, 300 );
-				$show_backup_codes = true;
-			} else {
-				// Codes exist: try to retrieve the plaintext from the session transient.
-				$cached = get_transient( $backup_codes_transient );
-				if ( ! empty( $cached ) && is_array( $cached ) ) {
-					$backup_codes      = $cached;
-					$show_backup_codes = true;
-				}
-				// If the transient has expired, the plaintext is no longer available.
-				// The user can regenerate from their profile.
+		// Check if we should show the backup codes screen (user has selected but needs to acknowledge).
+		if ( isset( $_GET['backup_codes_setup'] ) || isset( $_GET['backup_codes_ack'] ) ) {
+			$cached_codes = get_transient( $backup_codes_transient );
+			if ( ! empty( $cached_codes ) && is_array( $cached_codes ) ) {
+				$backup_codes            = $cached_codes;
+				$show_backup_codes_screen = true;
 			}
 		}
 
@@ -942,12 +1024,67 @@ class Two_Factor_Onboarding {
 		$site_name = get_bloginfo( 'name' );
 		$back_url  = admin_url();
 
-		// Buffer the card content, then emit it inside a standalone login-style shell.
-		ob_start();
-		?>
-		<div class="tf-onboard-card" role="main">
+		// Set a specific body class for the standalone styling.
+		add_filter( 'admin_body_class', static function( $classes ) {
+			return $classes . ' two-factor-setup-page';
+		} );
 
-			<?php if ( ! $totp_needs_setup ) : ?>
+		// Render standalone shell
+		?>
+		<!DOCTYPE html>
+		<html <?php language_attributes(); ?>>
+		<head>
+			<meta charset="<?php bloginfo( 'charset' ); ?>">
+			<meta name="viewport" content="width=device-width, initial-scale=1.0">
+			<title><?php echo esc_html( sprintf( __( 'Two-Factor Setup &lsaquo; %s', 'two-factor' ), $site_name ) ); ?></title>
+			<?php self::print_setup_page_styles(); ?>
+		</head>
+		<body class="two-factor-setup-page">
+			<div class="tf-onboard-header">
+				<h1 class="site-title"><a href="<?php echo esc_url( home_url() ); ?>"><?php echo esc_html( $site_name ); ?></a></h1>
+			</div>
+
+			<div class="tf-onboard-card" role="main">
+
+			<?php if ( $show_backup_codes_screen ) : ?>
+
+				<!-- Backup codes screen -->
+
+				<h1><?php esc_html_e( 'Save your backup codes', 'two-factor' ); ?></h1>
+				<p class="tf-lead"><?php esc_html_e( 'They will not be shown again. Save them somewhere safe now; you will need one to sign in if you lose access to your other method.', 'two-factor' ); ?></p>
+
+				<?php if ( $backup_ack_error ) : ?>
+					<div class="tf-error">
+						<p><?php esc_html_e( 'Please confirm that you have saved your backup codes before continuing.', 'two-factor' ); ?></p>
+					</div>
+				<?php endif; ?>
+
+				<form method="post" action="">
+					<?php wp_nonce_field( 'user_two_factor_options', '_nonce_user_two_factor_options' ); ?>
+
+					<div class="tf-backup-grid">
+						<?php foreach ( $backup_codes as $code ) : ?>
+							<span class="tf-backup-code"><?php echo esc_html( $code ); ?></span>
+						<?php endforeach; ?>
+					</div>
+
+					<div class="tf-backup-actions">
+						<button type="button" class="button tf-download-codes"><?php esc_html_e( 'Download', 'two-factor' ); ?></button>
+						<button type="button" class="button tf-copy-codes"><?php esc_html_e( 'Copy', 'two-factor' ); ?></button>
+					</div>
+
+					<div class="tf-ack-checkbox">
+						<input type="checkbox" id="backup_codes_acknowledged" name="backup_codes_acknowledged" value="1">
+						<label for="backup_codes_acknowledged"><?php esc_html_e( "I've saved these codes somewhere safe", 'two-factor' ); ?></label>
+					</div>
+
+					<div class="tf-card-footer" style="justify-content: space-between;">
+						<a href="<?php echo esc_url( self::get_setup_page_url() ); ?>" class="button-link"><?php esc_html_e( 'Back', 'two-factor' ); ?></a>
+						<?php submit_button( __( 'Continue', 'two-factor' ), 'primary', 'two_factor_setup_submit', false ); ?>
+					</div>
+				</form>
+
+			<?php elseif ( ! $totp_needs_setup ) : ?>
 
 				<!-- Provider selection screen -->
 
@@ -981,11 +1118,8 @@ class Two_Factor_Onboarding {
 							$is_enabled   = in_array( $provider_key, $enabled_providers, true );
 							$is_available = $instance->is_available_for_user( $user );
 
-							// Backup codes handover: when the codes are being
-							// displayed on this screen, the Backup Codes provider
-							// is enabled by default, so pre-check its row. The
-							// user can opt out by unchecking it.
-							$prechecked = $is_enabled || ( 'Two_Factor_Backup_Codes' === $provider_key && $show_backup_codes );
+							// Backup codes are not pre-checked; user must select them explicitly.
+							$prechecked = $is_enabled;
 
 							$state_class = 'not-set';
 							$state_text  = __( 'Not set', 'two-factor' );
@@ -1020,50 +1154,6 @@ class Two_Factor_Onboarding {
 							</div>
 						<?php endforeach; ?>
 					</div>
-
-					<?php if ( $show_backup_codes && ! empty( $backup_codes ) ) : ?>
-						<div class="tf-backup-section">
-							<h2><?php esc_html_e( 'Save your backup codes', 'two-factor' ); ?></h2>
-							<p class="tf-backup-notice">
-								<?php esc_html_e( 'They will not be shown again. Save them somewhere safe now; you will need one to sign in if you lose access to your other method.', 'two-factor' ); ?>
-							</p>
-
-							<div class="tf-backup-grid">
-								<?php foreach ( $backup_codes as $code ) : ?>
-									<span class="tf-backup-code"><?php echo esc_html( $code ); ?></span>
-								<?php endforeach; ?>
-							</div>
-
-							<div class="tf-backup-actions">
-								<button type="button" class="button tf-download-codes"><?php esc_html_e( 'Download', 'two-factor' ); ?></button>
-								<button type="button" class="button tf-copy-codes"><?php esc_html_e( 'Copy', 'two-factor' ); ?></button>
-							</div>
-
-							<?php if ( $backup_ack_error ) : ?>
-								<div class="tf-error">
-									<p><?php esc_html_e( 'Please confirm that you have saved your backup codes before continuing.', 'two-factor' ); ?></p>
-								</div>
-							<?php endif; ?>
-
-							<div class="tf-ack-checkbox">
-								<input type="checkbox" id="backup_codes_acknowledged" name="backup_codes_acknowledged" value="1">
-								<label for="backup_codes_acknowledged"><?php esc_html_e( "I've saved these codes somewhere safe", 'two-factor' ); ?></label>
-							</div>
-
-							<?php
-							// Upgrade callout: nudge toward the authenticator app when TOTP is not configured yet.
-							if ( isset( $providers['Two_Factor_Totp'] ) && ! in_array( 'Two_Factor_Totp', $enabled_providers, true ) ) :
-								?>
-								<div class="tf-upgrade-callout">
-									<span class="dashicons dashicons-smartphone" aria-hidden="true"></span>
-									<p>
-										<?php esc_html_e( 'Want something faster? An authenticator app generates a fresh code every 30 seconds.', 'two-factor' ); ?>
-										<a href="#"><?php esc_html_e( 'Set up an authenticator app', 'two-factor' ); ?></a>
-									</p>
-								</div>
-							<?php endif; ?>
-						</div>
-					<?php endif; ?>
 
 					<div class="tf-card-footer">
 						<?php submit_button( __( 'Continue', 'two-factor' ), 'primary', 'two_factor_setup_submit', false ); ?>
@@ -1120,17 +1210,11 @@ class Two_Factor_Onboarding {
 				</form>
 
 			<?php endif; ?>
-		</div>
-		<?php
-		$card_content = ob_get_clean();
-		?>
-		<div class="wrap tf-onboard-wrap">
-			<div class="tf-onboard-header">
-				<span class="site-title"><?php echo esc_html( $site_name ); ?></span>
-			</div>
-			<?php echo $card_content; // phpcs:ignore WordPress.Security.EscapeOutput -- Escaped above. ?>
-			<a class="tf-back-link" href="<?php echo esc_url( $back_url ); ?>"><?php echo esc_html( sprintf( /* translators: %s: site name. */ __( 'Back to %s', 'two-factor' ), $site_name ) ); ?></a>
-		</div>
+            </div>
+
+			<a href="<?php echo esc_url( $back_url ); ?>" class="tf-back-link"><?php echo esc_html( sprintf( __( "Back to %s Accounts", "two-factor" ), $site_name ) ); ?></a>
+		</body>
+		</html>
 		<script>
 			( function() {
 				// Hide WP Admin chrome as early as possible to avoid a flash.
