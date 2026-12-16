@@ -238,7 +238,6 @@ class Two_Factor_Onboarding {
 		);
 
 		add_action( 'load-' . $hook, array( __CLASS__, 'handle_setup_page_submit' ) );
-		add_action( 'admin_head-' . $hook, array( __CLASS__, 'print_setup_page_styles' ) );
 	}
 
 	/**
