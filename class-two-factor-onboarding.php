@@ -274,128 +274,429 @@ class Two_Factor_Onboarding {
 	public static function print_setup_page_styles() {
 		?>
 		<style>
-			.two-factor-onboarding {
-				max-width: 640px;
+			/* Hide WP Admin chrome for standalone page */
+			#adminmenuback,
+			#adminmenuwrap,
+			#wpadminbar,
+			#wpfooter,
+			#screen-meta,
+			#contextual-help-wrap {
+				display: none !important;
 			}
-			.two-factor-onboarding h1 {
-				margin-bottom: 1em;
+
+			/* Standalone page body */
+			body.two-factor-setup-page {
+				background: #f0f0f1;
+				min-height: 100vh;
+				margin: 0;
+				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 			}
-			.two-factor-onboarding .why-youre-here {
-				background-color: #e7f3ff;
+
+			#wpbody-content {
+				padding: 0;
+				margin: 0;
+			}
+
+			/* Header with site title/logo */
+			.tf-onboard-header {
+				padding: 2.5rem 1rem 0.5rem;
+				text-align: center;
+			}
+			.tf-onboard-header .site-title {
+				margin: 0;
+				font-size: 1.5rem;
+				font-weight: 600;
+				color: #1d2327;
+				letter-spacing: -0.02em;
+			}
+			.tf-onboard-header .site-title a {
+				color: inherit;
+				text-decoration: none;
+			}
+			.tf-onboard-header .site-title a:hover {
+				color: #0073aa;
+			}
+
+			/* Centered card container */
+			.tf-onboard-card {
+				width: 100%;
+				max-width: 480px;
+				margin: 0 auto 2rem;
+				padding: 2rem;
+				background: #ffffff;
+				border: 1px solid #dcdcde;
+				border-radius: 8px;
+				box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+			}
+
+			/* Card headings */
+			.tf-onboard-card h1,
+			.tf-onboard-card h2 {
+				margin: 0 0 0.5rem;
+				font-size: 1.5rem;
+				font-weight: 600;
+				color: #1d2327;
+				line-height: 1.3;
+			}
+			.tf-onboard-card h3 {
+				margin: 0 0 0.75rem;
+				font-size: 1.125rem;
+				font-weight: 600;
+				color: #1d2327;
+			}
+			.tf-onboard-card .tf-lead {
+				margin: 0 0 1.5rem;
+				color: #3c434a;
+				font-size: 1rem;
+				line-height: 1.5;
+			}
+
+			/* Provider method rows */
+			.tf-method-row {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 1rem 0;
+				border-bottom: 1px solid #e8e8e8;
+			}
+			.tf-method-row:last-child {
+				border-bottom: none;
+			}
+			.tf-method-info {
+				flex: 1;
+				min-width: 0;
+			}
+			.tf-method-label {
+				display: flex;
+				align-items: center;
+				gap: 0.5rem;
+				margin-bottom: 0.25rem;
+			}
+			.tf-method-label .label-text {
+				font-weight: 600;
+				font-size: 1rem;
+				color: #1d2327;
+			}
+			.tf-method-label .primary-badge {
+				font-size: 0.75rem;
+				font-weight: 600;
+				color: #0073aa;
+				background: #e7f3ff;
+				padding: 0.125rem 0.375rem;
+				border-radius: 3px;
+			}
+			.tf-method-state {
+				display: inline-flex;
+				align-items: center;
+				padding: 0.125rem 0.5rem;
+				border-radius: 3px;
+				font-size: 0.75rem;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.02em;
+			}
+			.tf-method-state.enabled {
+				background: #d1f5d6;
+				color: #0a5c0f;
+			}
+			.tf-method-state.not-set {
+				background: #fef0f0;
+				color: #a4282b;
+			}
+			.tf-method-state.configured {
+				background: #fff8e5;
+				color: #8a5a00;
+			}
+			.tf-method-desc {
+				margin: 0.25rem 0 0;
+				font-size: 0.875rem;
+				color: #50575e;
+				line-height: 1.4;
+			}
+
+			/* Toggle checkbox styling */
+			.tf-toggle {
+				flex-shrink: 0;
+				margin-left: 1rem;
+			}
+			.tf-toggle input[type="checkbox"] {
+				position: absolute;
+				opacity: 0;
+				width: 0;
+				height: 0;
+			}
+			.tf-toggle .toggle-slider {
+				position: relative;
+				width: 44px;
+				height: 26px;
+				background: #d1d5da;
+				border-radius: 13px;
+				cursor: pointer;
+				transition: background 0.2s ease;
+			}
+			.tf-toggle .toggle-slider::after {
+				content: '';
+				position: absolute;
+				top: 3px;
+				left: 3px;
+				width: 20px;
+				height: 20px;
+				background: #fff;
+				border-radius: 50%;
+				box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+				transition: transform 0.2s ease;
+			}
+			.tf-toggle input[type="checkbox"]:checked + .toggle-slider {
+				background: #0073aa;
+			}
+			.tf-toggle input[type="checkbox"]:checked + .toggle-slider::after {
+				transform: translateX(18px);
+			}
+			.tf-toggle input[type="checkbox"]:focus-visible + .toggle-slider {
+				outline: 2px solid #0073aa;
+				outline-offset: 2px;
+			}
+
+			/* Backup codes section */
+			.tf-backup-section {
+				margin-top: 1.5rem;
+				padding-top: 1.5rem;
+				border-top: 1px solid #e8e8e8;
+			}
+			.tf-backup-notice {
+				margin: 0 0 1rem;
+				padding: 0.75rem 1rem;
+				background: #fff8e5;
+				border: 1px solid #ffe0a3;
+				border-radius: 4px;
+				font-size: 0.875rem;
+				color: #8a5a00;
+				line-height: 1.5;
+			}
+			.tf-backup-grid {
+				display: grid;
+				grid-template-columns: repeat(2, 1fr);
+				gap: 0.5rem;
+				margin-bottom: 1rem;
+			}
+			.tf-backup-code {
+				background: #f6f7f7;
+				border: 1px solid #dcdcde;
+				border-radius: 4px;
+				padding: 0.5rem 0.75rem;
+				font-family: "SF Mono", Consolas, Monaco, "Courier New", monospace;
+				font-size: 0.875rem;
+				text-align: center;
+				letter-spacing: 0.1em;
+				color: #1d2327;
+			}
+			.tf-backup-actions {
+				display: flex;
+				gap: 0.5rem;
+				margin-bottom: 1rem;
+				flex-wrap: wrap;
+			}
+			.tf-backup-actions .button {
+				flex: 1;
+				min-width: 120px;
+			}
+
+			/* Upgrade callout for TOTP */
+			.tf-upgrade-callout {
+				display: flex;
+				align-items: center;
+				gap: 0.75rem;
+				padding: 1rem;
+				background: #e7f3ff;
 				border: 1px solid #b8daff;
 				border-radius: 4px;
-				padding: 1em;
-				margin-bottom: 1.5em;
+				margin-bottom: 1.5rem;
 			}
-			.two-factor-onboarding .why-youre-here p {
-				margin: 0.25em 0;
+			.tf-upgrade-callout .dashicons {
+				font-size: 1.5rem;
+				color: #0073aa;
 			}
-			.two-factor-onboarding .two-factor-methods-table th {
-				padding: 0.75em 0;
-				border-bottom: 1px solid #ccd0d4;
+			.tf-upgrade-callout p {
+				margin: 0;
+				font-size: 0.875rem;
+				color: #1d2327;
+				line-height: 1.5;
 			}
-			.two-factor-onboarding .provider-info {
-				display: block;
-			}
-			.two-factor-onboarding .provider-label {
+			.tf-upgrade-callout a {
 				font-weight: 600;
-				font-size: 1.05em;
-				margin-bottom: 0.25em;
+				color: #0073aa;
+				text-decoration: none;
 			}
-			.two-factor-onboarding .provider-desc {
-				color: #646970;
-				font-size: 0.9em;
-				margin-bottom: 0.5em;
+			.tf-upgrade-callout a:hover {
+				text-decoration: underline;
 			}
-			.two-factor-onboarding .provider-checkbox {
-				font-weight: 400;
-				margin-top: 0.25em;
-				margin-bottom: 0.25em;
-			}
-			.two-factor-onboarding .provider-state {
-				padding: 0.2em 0.5em;
-				border-radius: 3px;
-				font-size: 0.8em;
-				font-weight: 500;
-				margin-left: 0.5em;
-				vertical-align: middle;
-			}
-			.two-factor-onboarding .state-enabled {
-				background-color: #d4edda;
-				color: #155724;
-			}
-			.two-factor-onboarding .state-not-set {
-				background-color: #f8d7da;
-				color: #721c24;
-			}
-			.two-factor-onboarding .state-configured {
-				background-color: #fff3cd;
-				color: #856404;
-			}
-			.two-factor-onboarding .backup-codes-box {
-				background-color: #f6f7f7;
-				border: 1px solid #ccd0d4;
-				border-radius: 4px;
-				padding: 1em 1.25em;
-				margin-top: 1.5em;
-			}
-			.two-factor-onboarding .backup-codes-box h3 {
-				margin-top: 0;
-			}
-			.two-factor-onboarding .backup-codes-list {
-				font-family: Consolas, Monaco, 'Courier New', monospace;
-				font-size: 0.95em;
-				background: #fff;
-				border: 1px solid #dcdcde;
-				padding: 0.75em 1em;
-				border-radius: 3px;
-				margin: 0.75em 0;
-				line-height: 1.6;
-			}
-			.two-factor-onboarding .backup-codes-list code {
-				display: inline-block;
-				width: 45%;
-				margin: 0.15em 0;
-			}
-			.two-factor-onboarding .backup-codes-ack {
-				margin-top: 1em;
-				padding-top: 0.75em;
-				border-top: 1px solid #dcdcde;
-			}
-			.two-factor-onboarding .totp-setup {
-				margin-top: 1em;
-				padding: 1em 1.25em;
-				background: #f6f7f7;
-				border: 1px solid #ccd0d4;
-				border-radius: 4px;
-			}
-			.two-factor-onboarding .totp-setup h3 {
-				margin-top: 0;
-			}
-			.two-factor-onboarding .totp-key-display {
-				font-family: Consolas, Monaco, 'Courier New', monospace;
-				font-size: 0.95em;
-				background: #fff;
-				border: 1px solid #dcdcde;
-				padding: 0.5em 0.75em;
-				border-radius: 3px;
-				word-break: break-all;
-				margin: 0.5em 0;
-			}
-			.two-factor-onboarding .totp-form-field {
+
+			/* Acknowledgment checkbox */
+			.tf-ack-checkbox {
 				display: flex;
-				flex-direction: column;
-				gap: 0.5em;
-				margin-top: 0.75em;
+				align-items: flex-start;
+				gap: 0.5rem;
+				margin-bottom: 1.5rem;
+				padding: 1rem;
+				background: #f6f7f7;
+				border-radius: 4px;
 			}
-			.two-factor-onboarding .totp-form-field input[type="text"] {
-				width: 180px;
+			.tf-ack-checkbox input[type="checkbox"] {
+				margin-top: 0.125rem;
+				flex-shrink: 0;
 			}
-			.two-factor-onboarding .setup-error {
-				background-color: #fcf9f8;
+			.tf-ack-checkbox label {
+				margin: 0;
+				font-size: 0.875rem;
+				color: #1d2327;
+				line-height: 1.5;
+				cursor: pointer;
+			}
+
+			/* Buttons */
+			.tf-card-footer {
+				display: flex;
+				justify-content: flex-end;
+				gap: 0.75rem;
+				margin-top: 1.5rem;
+				padding-top: 1.5rem;
+				border-top: 1px solid #e8e8e8;
+			}
+			.tf-card-footer .button {
+				min-width: 120px;
+			}
+
+			/* TOTP setup specific */
+			.tf-totp-qr {
+				display: flex;
+				justify-content: center;
+				margin: 1.5rem 0;
+			}
+			.tf-totp-qr img {
+				max-width: 200px;
+				height: auto;
+				border: 1px solid #dcdcde;
+				border-radius: 4px;
+				background: #fff;
+			}
+			.tf-totp-secret {
+				background: #f6f7f7;
+				border: 1px solid #dcdcde;
+				border-radius: 4px;
+				padding: 0.75rem 1rem;
+				margin-bottom: 1.5rem;
+			}
+			.tf-totp-secret-label {
+				display: block;
+				margin-bottom: 0.5rem;
+				font-size: 0.875rem;
+				font-weight: 600;
+				color: #1d2327;
+			}
+			.tf-totp-secret-value {
+				font-family: "SF Mono", Consolas, Monaco, "Courier New", monospace;
+				font-size: 0.875rem;
+				letter-spacing: 0.05em;
+				color: #1d2327;
+				word-break: break-all;
+			}
+			.tf-totp-secret-note {
+				margin: 0.5rem 0 0;
+				font-size: 0.75rem;
+				color: #646970;
+			}
+			.tf-totp-field {
+				margin-bottom: 1.5rem;
+			}
+			.tf-totp-field label {
+				display: block;
+				margin-bottom: 0.5rem;
+				font-weight: 600;
+				font-size: 0.875rem;
+				color: #1d2327;
+			}
+			.tf-totp-field input[type="text"] {
+				width: 100%;
+				max-width: 200px;
+				padding: 0.5rem 0.75rem;
+				font-size: 1.25rem;
+				letter-spacing: 0.2em;
+				font-family: "SF Mono", Consolas, Monaco, "Courier New", monospace;
+				text-align: center;
+				border: 1px solid #dcdcde;
+				border-radius: 4px;
+				background: #fff;
+				color: #1d2327;
+				transition: border-color 0.15s ease, box-shadow 0.15s ease;
+			}
+			.tf-totp-field input[type="text"]:focus {
+				outline: none;
+				border-color: #0073aa;
+				box-shadow: 0 0 0 2px rgba(0, 115, 170, 0.15);
+			}
+
+			/* Error states */
+			.tf-error {
+				background: #fcf9f8;
 				border-left: 4px solid #d63638;
-				padding: 0.6em 1em;
-				margin-bottom: 1em;
+				padding: 0.75rem 1rem;
+				margin-bottom: 1.5rem;
+				border-radius: 0 4px 4px 0;
+			}
+			.tf-error p {
+				margin: 0;
+				color: #a4282b;
+			}
+
+			/* Back link */
+			.tf-back-link {
+				display: block;
+				text-align: center;
+				margin-top: 1.5rem;
+				padding: 1rem 0 2rem;
+				font-size: 0.875rem;
+				color: #50575e;
+				text-decoration: none;
+			}
+			.tf-back-link:hover {
+				color: #0073aa;
+				text-decoration: underline;
+			}
+			.tf-back-link::before {
+				content: '\2190\00a0';
+			}
+
+			/* Focus styles for accessibility */
+			:focus-visible {
+				outline: 2px solid #0073aa;
+				outline-offset: 2px;
+			}
+
+			/* Animation for card entrance */
+			@keyframes tf-card-in {
+				from {
+					opacity: 0;
+					transform: translateY(16px);
+				}
+				to {
+					opacity: 1;
+					transform: translateY(0);
+				}
+			}
+			.tf-onboard-card {
+				animation: tf-card-in 0.3s ease-out forwards;
+			}
+
+			/* Print styles */
+			@media print {
+				.tf-onboard-header,
+				.tf-back-link {
+					display: none;
+				}
+				.tf-onboard-card {
+					box-shadow: none;
+					border: 1px solid #ccc;
+				}
 			}
 		</style>
 		<?php
@@ -637,180 +938,259 @@ class Two_Factor_Onboarding {
 
 		// Check for provider errors.
 		$provider_errors = self::get_profile_errors();
+
+		$site_name = get_bloginfo( 'name' );
+		$back_url  = admin_url();
+
+		// Buffer the card content, then emit it inside a standalone login-style shell.
+		ob_start();
 		?>
-		<div class="wrap">
-			<h1><?php esc_html_e( 'Set Up Two-Factor Authentication', 'two-factor' ); ?></h1>
+		<div class="tf-onboard-card" role="main">
 
-			<div class="two-factor-onboarding">
+			<?php if ( ! $totp_needs_setup ) : ?>
 
-				<?php if ( ! $totp_needs_setup ) : ?>
+				<!-- Provider selection screen -->
 
-					<!-- Provider selection screen -->
+				<h1><?php esc_html_e( 'Two-factor authentication setup', 'two-factor' ); ?></h1>
+				<p class="tf-lead"><?php esc_html_e( 'Your role requires a second factor to sign in. Choose the method(s) you want to use below.', 'two-factor' ); ?></p>
 
-					<?php
-					// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-					if ( isset( $_GET['two-factor-setup'] ) && 'incomplete' === $_GET['two-factor-setup'] ) :
-					?>
-						<div class="notice notice-warning">
-							<p><?php esc_html_e( 'Please enable at least one two-factor provider and configure it.', 'two-factor' ); ?></p>
-						</div>
-					<?php endif; ?>
-
-					<div class="why-youre-here">
-						<p><strong><?php esc_html_e( 'Why you\'re here:', 'two-factor' ); ?></strong></p>
-						<p><?php esc_html_e( 'Your role requires two-factor authentication to protect your account. Choose your authentication methods below.', 'two-factor' ); ?></p>
+				<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				if ( isset( $_GET['two-factor-setup'] ) && 'incomplete' === $_GET['two-factor-setup'] ) :
+				?>
+					<div class="tf-error">
+						<p><?php esc_html_e( 'Please enable at least one two-factor provider and configure it before continuing.', 'two-factor' ); ?></p>
 					</div>
+				<?php endif; ?>
 
-					<?php if ( ! empty( $provider_errors ) ) : ?>
-						<?php foreach ( $provider_errors as $error ) : ?>
-							<div class="setup-error">
-								<?php echo esc_html( $error->get_error_message() ); ?>
+				<?php if ( ! empty( $provider_errors ) ) : ?>
+					<?php foreach ( $provider_errors as $error ) : ?>
+						<div class="tf-error">
+							<p><?php echo esc_html( $error->get_error_message() ); ?></p>
+						</div>
+					<?php endforeach; ?>
+				<?php endif; ?>
+
+				<form method="post" action="">
+					<?php wp_nonce_field( 'user_two_factor_options', '_nonce_user_two_factor_options' ); ?>
+
+					<div class="tf-methods">
+						<?php foreach ( $providers as $provider_key => $instance ) : ?>
+							<?php
+							$is_primary   = ( $primary_provider_key && $provider_key === $primary_provider_key );
+							$is_enabled   = in_array( $provider_key, $enabled_providers, true );
+							$is_available = $instance->is_available_for_user( $user );
+
+							// Backup codes handover: when the codes are being
+							// displayed on this screen, the Backup Codes provider
+							// is enabled by default, so pre-check its row. The
+							// user can opt out by unchecking it.
+							$prechecked = $is_enabled || ( 'Two_Factor_Backup_Codes' === $provider_key && $show_backup_codes );
+
+							$state_class = 'not-set';
+							$state_text  = __( 'Not set', 'two-factor' );
+							if ( $is_enabled && $is_available ) {
+								$state_class = 'enabled';
+								$state_text  = __( 'Active', 'two-factor' );
+							} elseif ( $is_enabled ) {
+								$state_class = 'configured';
+								$state_text  = __( 'Configured', 'two-factor' );
+							}
+							?>
+							<div class="tf-method-row">
+								<div class="tf-method-info">
+									<div class="tf-method-label">
+										<span class="label-text"><?php echo esc_html( $instance->get_label() ); ?></span>
+										<?php if ( $is_primary ) : ?>
+											<span class="primary-badge"><?php esc_html_e( 'Primary', 'two-factor' ); ?></span>
+										<?php endif; ?>
+										<span class="tf-method-state <?php echo esc_attr( $state_class ); ?>">
+											<?php echo esc_html( $state_text ); ?>
+										</span>
+									</div>
+									<p class="tf-method-desc"><?php echo esc_html( self::get_provider_description( $instance ) ); ?></p>
+								</div>
+								<label class="tf-toggle" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: provider label. */ __( 'Enable %s', 'two-factor' ), $instance->get_label() ) ); ?>">
+									<input type="checkbox"
+										name="<?php echo esc_attr( Two_Factor_Core::ENABLED_PROVIDERS_USER_META_KEY ); ?>[]"
+										value="<?php echo esc_attr( $provider_key ); ?>"
+										<?php checked( $prechecked ); ?>>
+									<span class="toggle-slider" aria-hidden="true"></span>
+								</label>
 							</div>
 						<?php endforeach; ?>
-					<?php endif; ?>
-
-					<form method="post" action="">
-						<?php wp_nonce_field( 'user_two_factor_options', '_nonce_user_two_factor_options' ); ?>
-
-						<table class="form-table two-factor-methods-table" role="presentation">
-							<tbody>
-								<?php foreach ( $providers as $provider_key => $instance ) : ?>
-									<?php
-									$is_primary   = ( $primary_provider_key && $provider_key === $primary_provider_key );
-									$is_enabled   = in_array( $provider_key, $enabled_providers, true );
-									$is_available = $instance->is_available_for_user( $user );
-
-									// Backup codes handover: when the codes are being
-									// displayed on this screen, the Backup Codes provider
-									// is enabled by default, so pre-check its row. The
-									// user can opt out by unchecking it.
-									$prechecked = $is_enabled || ( 'Two_Factor_Backup_Codes' === $provider_key && $show_backup_codes );
-
-									$state_class = 'state-not-set';
-									$state_text  = __( 'Not set', 'two-factor' );
-									if ( $is_enabled && $is_available ) {
-										$state_class = 'state-enabled';
-										$state_text  = __( 'Enabled', 'two-factor' );
-									} elseif ( $is_enabled ) {
-										$state_class = 'state-configured';
-										$state_text  = __( 'Configured', 'two-factor' );
-									}
-									?>
-									<tr>
-										<th scope="row">
-											<div class="provider-info">
-												<div class="provider-label">
-													<?php echo esc_html( $instance->get_label() ); ?>
-													<?php if ( $is_primary ) : ?>
-														<strong class="description"><?php esc_html_e( 'Primary', 'two-factor' ); ?></strong>
-													<?php endif; ?>
-													<span class="provider-state <?php echo esc_attr( $state_class ); ?>">
-														<?php echo esc_html( $state_text ); ?>
-													</span>
-												</div>
-												<div class="provider-desc">
-													<?php echo esc_html( self::get_provider_description( $instance ) ); ?>
-												</div>
-												<label class="two-factor-method-label provider-checkbox">
-													<input type="checkbox"
-														name="<?php echo esc_attr( Two_Factor_Core::ENABLED_PROVIDERS_USER_META_KEY ); ?>[]"
-														value="<?php echo esc_attr( $provider_key ); ?>"
-														<?php checked( $prechecked ); ?>>
-													<?php esc_html_e( 'Enable', 'two-factor' ); ?>
-												</label>
-											</div>
-										</th>
-									</tr>
-								<?php endforeach; ?>
-							</tbody>
-						</table>
-
+					</div>
 
 					<?php if ( $show_backup_codes && ! empty( $backup_codes ) ) : ?>
-						<div class="backup-codes-box">
-							<h3><?php esc_html_e( 'Backup Codes', 'two-factor' ); ?></h3>
-							<p><?php esc_html_e( 'Save these codes in a secure location. You will need one to log in if you lose access to your authenticator app.', 'two-factor' ); ?></p>
+						<div class="tf-backup-section">
+							<h2><?php esc_html_e( 'Save your backup codes', 'two-factor' ); ?></h2>
+							<p class="tf-backup-notice">
+								<?php esc_html_e( 'They will not be shown again. Save them somewhere safe now; you will need one to sign in if you lose access to your other method.', 'two-factor' ); ?>
+							</p>
 
-							<div class="backup-codes-list">
+							<div class="tf-backup-grid">
 								<?php foreach ( $backup_codes as $code ) : ?>
-									<code><?php echo esc_html( $code ); ?></code>
+									<span class="tf-backup-code"><?php echo esc_html( $code ); ?></span>
 								<?php endforeach; ?>
 							</div>
 
-							<p><strong><?php esc_html_e( 'Warning: These codes can only be used once. Make sure to save them now.', 'two-factor' ); ?></strong></p>
+							<div class="tf-backup-actions">
+								<button type="button" class="button tf-download-codes"><?php esc_html_e( 'Download', 'two-factor' ); ?></button>
+								<button type="button" class="button tf-copy-codes"><?php esc_html_e( 'Copy', 'two-factor' ); ?></button>
+							</div>
 
 							<?php if ( $backup_ack_error ) : ?>
-								<div class="setup-error">
+								<div class="tf-error">
 									<p><?php esc_html_e( 'Please confirm that you have saved your backup codes before continuing.', 'two-factor' ); ?></p>
 								</div>
 							<?php endif; ?>
 
-							<div class="backup-codes-ack">
-								<label>
-									<input type="checkbox"
-										name="backup_codes_acknowledged"
-										value="1">
-									<?php esc_html_e( 'I\'ve saved these backup codes and kept them in a secure location.', 'two-factor' ); ?>
-								</label>
+							<div class="tf-ack-checkbox">
+								<input type="checkbox" id="backup_codes_acknowledged" name="backup_codes_acknowledged" value="1">
+								<label for="backup_codes_acknowledged"><?php esc_html_e( "I've saved these codes somewhere safe", 'two-factor' ); ?></label>
 							</div>
-						</div>
-					<?php endif; ?>
 
-						<?php submit_button( __( 'Continue', 'two-factor' ), 'primary', 'two_factor_setup_submit' ); ?>
-					</form>
-
-				<?php else : ?>
-
-					<!-- TOTP setup screen -->
-
-					<?php if ( $totp_error ) : ?>
-						<div class="setup-error">
-							<p><?php esc_html_e( 'Invalid authentication code. Please try again.', 'two-factor' ); ?></p>
-						</div>
-					<?php endif; ?>
-
-					<div class="totp-setup">
-						<h3><?php esc_html_e( 'Set Up Authenticator App', 'two-factor' ); ?></h3>
-						<p><?php esc_html_e( 'Scan the QR code below with your authenticator app, then enter the 6-digit code it generates to verify.', 'two-factor' ); ?></p>
-
-						<form method="post" action="">
-							<?php wp_nonce_field( 'user_two_factor_options', '_nonce_user_two_factor_options' ); ?>
-
-							<?php if ( $totp_key ) : ?>
-								<?php $otpauth_url = Two_Factor_Totp::generate_qr_code_url( $user, $totp_key ); ?>
-								<p>
-									<strong><?php esc_html_e( 'Secret Key:', 'two-factor' ); ?></strong>
-									<span class="totp-key-display"><?php echo esc_html( $totp_key ); ?></span>
-								</p>
-								<p class="description">
-									<?php esc_html_e( 'If you cannot scan the QR code, add the secret key above manually in your authenticator app.', 'two-factor' ); ?>
-								</p>
+							<?php
+							// Upgrade callout: nudge toward the authenticator app when TOTP is not configured yet.
+							if ( isset( $providers['Two_Factor_Totp'] ) && ! in_array( 'Two_Factor_Totp', $enabled_providers, true ) ) :
+								?>
+								<div class="tf-upgrade-callout">
+									<span class="dashicons dashicons-smartphone" aria-hidden="true"></span>
+									<p>
+										<?php esc_html_e( 'Want something faster? An authenticator app generates a fresh code every 30 seconds.', 'two-factor' ); ?>
+										<a href="#"><?php esc_html_e( 'Set up an authenticator app', 'two-factor' ); ?></a>
+									</p>
+								</div>
 							<?php endif; ?>
+						</div>
+					<?php endif; ?>
 
-							<div class="totp-form-field">
-								<label for="totp_auth_code">
-									<?php esc_html_e( 'Authentication code from your app:', 'two-factor' ); ?>
-								</label>
-								<input type="text"
-									id="totp_auth_code"
-									name="totp_auth_code"
-									autocomplete="one-time-code"
-									inputmode="numeric"
-									placeholder="<?php esc_attr_e( 'e.g. 123456', 'two-factor' ); ?>"
-									pattern="[0-9]{6}"
-									required>
-							</div>
+					<div class="tf-card-footer">
+						<?php submit_button( __( 'Continue', 'two-factor' ), 'primary', 'two_factor_setup_submit', false ); ?>
+					</div>
+				</form>
 
-							<input type="hidden" name="totp_key" value="<?php echo esc_attr( $totp_key ); ?>">
-							<p>
-								<input type="submit" class="button button-primary" value="<?php esc_attr_e( 'Verify &amp; Continue', 'two-factor' ); ?>" name="two_factor_setup_submit">
-							</p>
-						</form>
+			<?php else : ?>
+
+				<!-- TOTP setup screen -->
+
+				<h1><?php esc_html_e( 'Set Up Authenticator App', 'two-factor' ); ?></h1>
+				<p class="tf-lead"><?php esc_html_e( 'Scan the QR code with your authenticator app, then enter the 6-digit code it generates to verify.', 'two-factor' ); ?></p>
+
+				<?php if ( $totp_error ) : ?>
+					<div class="tf-error">
+						<p><?php esc_html_e( 'Invalid authentication code. Please try again.', 'two-factor' ); ?></p>
+					</div>
+				<?php endif; ?>
+
+				<form method="post" action="">
+					<?php wp_nonce_field( 'user_two_factor_options', '_nonce_user_two_factor_options' ); ?>
+
+					<?php if ( $totp_key ) : ?>
+						<?php $otpauth_url = Two_Factor_Totp::generate_qr_code_url( $user, $totp_key ); ?>
+						<div class="tf-totp-qr">
+							<img src="<?php echo esc_url( $otpauth_url ); ?>" alt="<?php esc_attr_e( 'QR code to scan with your authenticator app', 'two-factor' ); ?>" width="200" height="200">
+						</div>
+
+						<div class="tf-totp-secret">
+							<label class="tf-totp-secret-label" for="tf_totp_secret"><?php esc_html_e( 'Manual secret key', 'two-factor' ); ?></label>
+							<span id="tf_totp_secret" class="tf-totp-secret-value"><?php echo esc_html( $totp_key ); ?></span>
+							<p class="tf-totp-secret-note"><?php esc_html_e( 'If you cannot scan the QR code, add this key manually in your authenticator app.', 'two-factor' ); ?></p>
+						</div>
+					<?php endif; ?>
+
+					<div class="tf-totp-field">
+						<label for="totp_auth_code"><?php esc_html_e( 'Authentication code from your app', 'two-factor' ); ?></label>
+						<input type="text"
+							id="totp_auth_code"
+							name="totp_auth_code"
+							autocomplete="one-time-code"
+							inputmode="numeric"
+							placeholder="<?php esc_attr_e( '123456', 'two-factor' ); ?>"
+							pattern="[0-9]{6}"
+							maxlength="6"
+							required>
 					</div>
 
-				<?php endif; ?>
-			</div>
+					<input type="hidden" name="totp_key" value="<?php echo esc_attr( $totp_key ); ?>">
+					<div class="tf-card-footer" style="justify-content: space-between;">
+						<a href="<?php echo esc_url( self::get_setup_page_url() ); ?>" class="button-link"><?php esc_html_e( 'Back', 'two-factor' ); ?></a>
+						<?php submit_button( __( 'Verify & Continue', 'two-factor' ), 'primary', 'two_factor_setup_submit', false ); ?>
+					</div>
+				</form>
+
+			<?php endif; ?>
 		</div>
+		<?php
+		$card_content = ob_get_clean();
+		?>
+		<div class="wrap tf-onboard-wrap">
+			<div class="tf-onboard-header">
+				<span class="site-title"><?php echo esc_html( $site_name ); ?></span>
+			</div>
+			<?php echo $card_content; // phpcs:ignore WordPress.Security.EscapeOutput -- Escaped above. ?>
+			<a class="tf-back-link" href="<?php echo esc_url( $back_url ); ?>"><?php echo esc_html( sprintf( /* translators: %s: site name. */ __( 'Back to %s', 'two-factor' ), $site_name ) ); ?></a>
+		</div>
+		<script>
+			( function() {
+				// Hide WP Admin chrome as early as possible to avoid a flash.
+				document.body.classList.add( 'two-factor-setup-page' );
+				var toHide = [ 'adminmenuback', 'adminmenuwrap', 'wpadminbar', 'wpfooter' ];
+				toHide.forEach( function( id ) {
+					var el = document.getElementById( id );
+					if ( el ) { el.style.display = 'none'; }
+				} );
+
+				// Backup codes: download as a .txt file.
+				var downloadBtn = document.querySelector( '.tf-download-codes' );
+				if ( downloadBtn ) {
+					downloadBtn.addEventListener( 'click', function() {
+						var codes = Array.prototype.slice.call( document.querySelectorAll( '.tf-backup-code' ) )
+							.map( function( el ) { return el.textContent; } )
+							.join( '\n' );
+						var blob = new Blob( [ codes ], { type: 'text/plain' } );
+						var link = document.createElement( 'a' );
+						link.href = URL.createObjectURL( blob );
+						link.download = 'two-factor-backup-codes.txt';
+						document.body.appendChild( link );
+						link.click();
+						document.body.removeChild( link );
+						URL.revokeObjectURL( link.href );
+					} );
+				}
+
+				// Backup codes: copy to clipboard.
+				var copyBtn = document.querySelector( '.tf-copy-codes' );
+				if ( copyBtn ) {
+					copyBtn.addEventListener( 'click', function() {
+						var codes = Array.prototype.slice.call( document.querySelectorAll( '.tf-backup-code' ) )
+							.map( function( el ) { return el.textContent; } )
+							.join( '\n' );
+						if ( navigator.clipboard && navigator.clipboard.writeText ) {
+							navigator.clipboard.writeText( codes ).then( function() {
+								copyBtn.textContent = <?php echo wp_json_encode( __( 'Copied!', 'two-factor' ) ); ?>;
+								setTimeout( function() {
+									copyBtn.textContent = <?php echo wp_json_encode( __( 'Copy', 'two-factor' ) ); ?>;
+								}, 2000 );
+							} );
+						}
+					} );
+				}
+
+				// Continue button gated on the backup-codes acknowledgment checkbox.
+				var ack = document.getElementById( 'backup_codes_acknowledged' );
+				if ( ack ) {
+					var footer = ack.closest( 'form' ).querySelector( '.tf-card-footer' );
+					var submitBtn = footer ? footer.querySelector( '[type="submit"]' ) : null;
+					if ( submitBtn ) {
+						submitBtn.disabled = ! ack.checked;
+						ack.addEventListener( 'change', function() {
+							submitBtn.disabled = ! ack.checked;
+						} );
+					}
+				}
+			} )();
+		</script>
 		<?php
 	}
 
