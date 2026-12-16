@@ -1317,6 +1317,10 @@ class Two_Factor_Onboarding {
 			return;
 		}
 
+		if ( headers_sent() ) {
+			return;
+		}
+
 		$setup_url = self::get_setup_page_url();
 		wp_redirect( $setup_url );
 		exit;
