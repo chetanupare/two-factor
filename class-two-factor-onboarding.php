@@ -149,21 +149,15 @@ class Two_Factor_Onboarding {
 	/**
 	 * Render a notice on the Dashboard when enrollment is pending.
 	 *
+	 * Removed per #813: pending users are redirected via admin_init hook
+	 * before any output, so no dashboard notice is displayed.
+	 *
 	 * @since 0.18.0
 	 *
 	 * @return void
 	 */
 	public static function render_pending_notice() {
-		if ( ! is_user_logged_in() ) {
-			return;
-		}
-
-		if ( ! self::is_user_pending() ) {
-			return;
-		}
-
-		wp_safe_redirect( self::get_setup_page_url() );
-		exit;
+		// Intentionally empty - redirect handled by admin_init hook.
 	}
 
 	/**
